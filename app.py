@@ -1,19 +1,20 @@
 import asyncio
-import hashlib
-import json
+import hmac
 import os
-import tempfile
 import re
+import time
 import uuid
-from typing import Literal
 from difflib import SequenceMatcher
-from urllib.parse import quote, urlencode
+from urllib.parse import quote
 
 import httpx
-from fastapi import FastAPI, HTTPException
-from fastapi.responses import FileResponse
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
+
+import recommendations
+from version import APP_VERSION
 
 SLSKD_URL = os.getenv("SLSKD_URL", "http://slskd:5030").rstrip("/")
 API_KEY = os.getenv("SLSKD_API_KEY", "")
@@ -38,6 +39,13 @@ DEEP_SEARCH_RESPONSE_LIMIT = int(os.getenv("DEEP_SEARCH_RESPONSE_LIMIT", str(max
 TRANSFER_POLL_INTERVAL = float(os.getenv("TRANSFER_POLL_INTERVAL", "2"))
 TRANSFER_MONITOR_HOURS = float(os.getenv("TRANSFER_MONITOR_HOURS", "24"))
 MAX_429_RETRIES = int(os.getenv("SLSKD_429_RETRIES", "5"))
+# Finished batches are kept for this long, and at most BATCH_HISTORY_LIMIT of them.
+BATCH_RETENTION_HOURS = float(os.getenv("BATCH_RETENTION_HOURS", "24"))
+BATCH_HISTORY_LIMIT = max(1, int(os.getenv("BATCH_HISTORY_LIMIT", "20")))
+# Optional shared secret. When set, every API call needs it (header X-Access-Token).
+ACCESS_TOKEN = os.getenv("ACCESS_TOKEN", "").strip()
+# Candidates whose match scores are this close are ranked by format (MP3 first).
+FORMAT_PREFERENCE_MARGIN = float(os.getenv("FORMAT_PREFERENCE_MARGIN", "0.05"))
 
 # Serialize short write requests, not their full search lifecycles. This allows
 # active searches to overlap while their POST /searches calls are rate-spaced.
@@ -45,11 +53,25 @@ SLSKD_POST_LOCK = asyncio.Lock()
 LAST_SLSKD_POST_AT = 0.0
 ALLOWED_EXTENSIONS = {".mp3", ".flac"}
 
-app = FastAPI(title="slskd Song Queue", version="2.9.0")
+app = FastAPI(title="slskd Song Queue", version=APP_VERSION)
 app.mount("/static", StaticFiles(directory="static"), name="static")
 BATCHES = {}
 CURRENT_BATCH_ID = None
 BATCH_START_LOCK = asyncio.Lock()
+PUBLIC_PATHS = {"/", "/health"}
+
+
+@app.middleware("http")
+async def require_access_token(request: Request, call_next):
+    path = request.url.path
+    if ACCESS_TOKEN and path not in PUBLIC_PATHS and not path.startswith("/static/"):
+        supplied = request.headers.get("X-Access-Token", "")
+        if not hmac.compare_digest(supplied.encode(), ACCESS_TOKEN.encode()):
+            return JSONResponse(
+                status_code=401,
+                content={"detail": "Нужен токен доступа", "code": "access_token_required"},
+            )
+    return await call_next(request)
 
 
 class BatchCancelled(Exception):
@@ -68,28 +90,6 @@ class SongList(BaseModel):
     deep_search_duration_seconds: int = Field(default=DEEP_SEARCH_DURATION_SECONDS, ge=10, le=300)
     max_parallel_searches: int = Field(default=DEFAULT_MAX_PARALLEL_SEARCHES, ge=1, le=MAX_PARALLEL_SEARCHES_LIMIT)
 
-
-class LastFMAuthStart(BaseModel):
-    api_key: str = Field(min_length=8, max_length=128)
-    api_secret: str = Field(min_length=8, max_length=128)
-
-
-class LastFMAuthComplete(LastFMAuthStart):
-    token: str = Field(min_length=8, max_length=256)
-
-
-class LastFMRequest(BaseModel):
-    mode: Literal[
-        "personal_recommended_tracks",
-        "history_mix",
-        "artist_discovery",
-        "tag_discovery",
-    ]
-    artist: str | None = Field(default=None, max_length=200)
-    tag: str | None = Field(default=None, max_length=100)
-    history_basis: Literal["recent", "top"] = "recent"
-    period: Literal["7day", "1month", "3month", "6month", "12month", "overall"] = "3month"
-    count: int = Field(default=40, ge=5, le=100)
 
 @app.get("/", include_in_schema=False)
 async def index():
@@ -122,20 +122,50 @@ def format_priority(filename: str) -> int:
     return {".mp3": 2, ".flac": 1}.get(file_extension(filename), 0)
 
 
+def path_parts(filename: str) -> tuple[str, str]:
+    """Return (file name without extension, up to two parent folder names)."""
+    parts = [part for part in filename.replace("\\", "/").split("/") if part]
+    leaf = os.path.splitext(parts[-1])[0] if parts else ""
+    folders = " ".join(parts[-3:-1])
+    return leaf, folders
+
+
 def match_score(song: Song, filename: str, bitrate: int = 0) -> float:
-    leaf_name = filename.replace("\\", "/").rsplit("/", 1)[-1]
-    leaf_name = os.path.splitext(leaf_name)[0]
+    leaf_name, folders = path_parts(filename)
     target = normalize(f"{song.artist} {song.title}")
     candidate = normalize(leaf_name)
-    score = SequenceMatcher(None, target, candidate).ratio()
+    context = normalize(f"{folders} {leaf_name}")
+    # Files are often named "01 - Title.mp3" inside an "Artist - Album" folder,
+    # so the folder names count for the artist, but the title must be in the file name.
+    score = max(
+        SequenceMatcher(None, target, candidate).ratio(),
+        SequenceMatcher(None, target, context).ratio() if folders else 0.0,
+    )
     artist, title = normalize(song.artist), normalize(song.title)
-    if artist and artist in candidate:
+    if artist and artist in context:
         score += 0.22
     if title and title in candidate:
         score += 0.28
     if bitrate >= 320:
         score += 0.03
     return min(score, 1.0)
+
+
+def rank_candidates(candidates: list[dict]) -> list[dict]:
+    """Best match first. Format (MP3 over FLAC) only breaks near-ties in score."""
+    if not candidates:
+        return []
+    best_score = max(item["score"] for item in candidates)
+    return sorted(
+        candidates,
+        key=lambda item: (
+            item["score"] >= best_score - FORMAT_PREFERENCE_MARGIN,
+            item["format_priority"] if item["score"] >= best_score - FORMAT_PREFERENCE_MARGIN else 0,
+            item["score"],
+            item["bitrate"],
+        ),
+        reverse=True,
+    )
 
 
 def update_item(batch_id: str, index: int, **values):
@@ -293,11 +323,7 @@ def extract_audio_candidates(song: Song, payload, minimum_score: float):
                 "format": extension.lstrip(".").upper(),
             })
 
-    candidates.sort(
-        key=lambda item: (item["format_priority"], item["score"], item["bitrate"]),
-        reverse=True,
-    )
-    return candidates
+    return rank_candidates(candidates)
 
 
 def deep_search_queries(song: Song):
@@ -496,11 +522,7 @@ async def process_song(
                 if cancel_event.is_set():
                     raise BatchCancelled()
 
-                candidates = sorted(
-                    candidates_by_key.values(),
-                    key=lambda item: (item["format_priority"], item["score"], item["bitrate"]),
-                    reverse=True,
-                )
+                candidates = rank_candidates(list(candidates_by_key.values()))
 
                 if not candidates:
                     update_item(
@@ -523,6 +545,7 @@ async def process_song(
                     filename=best["filename"],
                     peer=best["username"],
                     size=best["size"],
+                    bitrate=best["bitrate"],
                     match_score=round(best["score"], 3),
                     audio_format=best["format"],
                     message=f"Добавляем {best['format']} в очередь slskd",
@@ -658,6 +681,7 @@ async def run_batch(batch_id):
     finally:
         batch["search_finished"] = True
         batch["finished"] = True
+        batch["finished_at"] = time.time()
         batch["phase"] = "cancelled" if batch["cancel_event"].is_set() else "finished"
         if CURRENT_BATCH_ID == batch_id:
             CURRENT_BATCH_ID = None
@@ -666,604 +690,112 @@ async def run_batch(batch_id):
             item.pop("song_obj", None)
 
 
-def lastfm_as_list(value):
-    if value is None:
-        return []
-    return value if isinstance(value, list) else [value]
-
-
-def lastfm_artist_name(value):
-    if isinstance(value, dict):
-        return str(value.get("name") or value.get("#text") or "").strip()
-    return str(value or "").strip()
-
-
-def lastfm_track_item(raw, rank, fallback_artist=""):
-    if not isinstance(raw, dict):
-        return None
-    artist = lastfm_artist_name(raw.get("artist")) or fallback_artist
-    title = str(raw.get("name") or raw.get("title") or "").strip()
-    if not artist or not title:
-        return None
-    date = raw.get("date")
-    if isinstance(date, dict):
-        date = date.get("#text") or date.get("uts")
-    attributes = raw.get("@attr") if isinstance(raw.get("@attr"), dict) else {}
+@app.get("/recommendations/account")
+async def recommendation_account():
+    account = recommendations.ACCOUNT
     return {
-        "kind": "track",
-        "artist": artist,
-        "title": title,
-        "album": lastfm_artist_name(raw.get("album")),
-        "rank": rank,
-        "match": raw.get("match"),
-        "playcount": raw.get("playcount"),
-        "listeners": raw.get("listeners"),
-        "date": date,
-        "nowplaying": str(attributes.get("nowplaying", "")).lower() == "true",
-        "loved": raw.get("loved"),
-        "url": raw.get("url"),
+        "connected": bool(account.get("listenbrainz_username")),
+        "listenbrainz_username": account.get("listenbrainz_username"),
+        "has_token": bool(account.get("listenbrainz_token")),
     }
 
 
-def lastfm_artist_item(raw, rank):
-    if not isinstance(raw, dict):
-        return None
-    name = str(raw.get("name") or raw.get("#text") or "").strip()
-    if not name:
-        return None
-    return {
-        "kind": "artist",
-        "name": name,
-        "rank": rank,
-        "match": raw.get("match"),
-        "playcount": raw.get("playcount"),
-        "listeners": raw.get("listeners"),
-        "url": raw.get("url"),
-    }
-
-
-def lastfm_album_item(raw, rank):
-    if not isinstance(raw, dict):
-        return None
-    artist = lastfm_artist_name(raw.get("artist"))
-    title = str(raw.get("name") or raw.get("title") or "").strip()
-    if not artist or not title:
-        return None
-    return {
-        "kind": "album",
-        "artist": artist,
-        "title": title,
-        "rank": rank,
-        "playcount": raw.get("playcount"),
-        "listeners": raw.get("listeners"),
-        "url": raw.get("url"),
-    }
-
-
-def lastfm_tag_item(raw, rank):
-    if not isinstance(raw, dict):
-        return None
-    name = str(raw.get("name") or raw.get("#text") or "").strip()
-    if not name:
-        return None
-    return {
-        "kind": "tag",
-        "name": name,
-        "rank": rank,
-        "count": raw.get("count") or raw.get("taggings") or raw.get("reach"),
-        "url": raw.get("url"),
-    }
-
-def lastfm_http_error_detail(response):
-    body = response.text.strip()
+@app.put("/recommendations/account")
+async def save_recommendation_account(request: recommendations.RecommendationAccount):
+    account = {"listenbrainz_username": request.listenbrainz_username.strip()}
+    token = (request.listenbrainz_token or "").strip()
+    if token:
+        account["listenbrainz_token"] = token
+    elif recommendations.ACCOUNT.get("listenbrainz_username") == account["listenbrainz_username"]:
+        # Keep a previously saved token when only the name is re-submitted.
+        if recommendations.ACCOUNT.get("listenbrainz_token"):
+            account["listenbrainz_token"] = recommendations.ACCOUNT["listenbrainz_token"]
     try:
-        payload = response.json()
-        if isinstance(payload, dict):
-            if payload.get("error") is not None:
-                body = f"API {payload.get('error')}: {payload.get('message') or 'ошибка API'}"
-            elif payload.get("message"):
-                body = str(payload["message"])
-    except (ValueError, TypeError):
-        pass
-    diagnostic = f": {body[:400]}" if body else ""
-    return f"Last.fm вернул HTTP {response.status_code}{diagnostic}"
-
-
-async def lastfm_call(client, api_key: str, method: str, params: dict):
-    query = {
-        "method": method,
-        "api_key": api_key,
-        "format": "json",
-        **params,
-    }
-    try:
-        response = await client.get("/2.0/", params=query)
-        response.raise_for_status()
-        payload = response.json()
-    except httpx.HTTPStatusError as exc:
-        raise HTTPException(
-            status_code=502,
-            detail=lastfm_http_error_detail(exc.response),
-        ) from exc
-    except (httpx.HTTPError, ValueError) as exc:
-        raise HTTPException(
-            status_code=502,
-            detail=f"Не удалось получить ответ Last.fm: {str(exc)[:200]}",
-        ) from exc
-
-    if isinstance(payload, dict) and payload.get("error") is not None:
-        error_code = payload.get("error")
-        error_message = payload.get("message") or "Unknown Last.fm API error"
-        raise HTTPException(
-            status_code=502,
-            detail=f"Last.fm API {error_code}: {error_message}",
-        )
-    return payload if isinstance(payload, dict) else {}
-
-
-LASTFM_CREDENTIALS_PATH = os.getenv("LASTFM_CREDENTIALS_PATH", "/data/lastfm_credentials.json")
-
-
-def load_lastfm_credentials():
-    try:
-        with open(LASTFM_CREDENTIALS_PATH, "r", encoding="utf-8") as handle:
-            payload = json.load(handle)
-        if all(payload.get(key) for key in ("api_key", "api_secret", "session_key", "username")):
-            return payload
-    except (OSError, ValueError, TypeError):
-        pass
-    return {}
-
-
-LASTFM_CREDENTIALS = load_lastfm_credentials()
-
-
-def save_lastfm_credentials(credentials):
-    directory = os.path.dirname(LASTFM_CREDENTIALS_PATH) or "."
-    os.makedirs(directory, mode=0o700, exist_ok=True)
-    fd, temp_path = tempfile.mkstemp(prefix=".lastfm-", suffix=".tmp", dir=directory)
-    try:
-        os.fchmod(fd, 0o600)
-        with os.fdopen(fd, "w", encoding="utf-8") as handle:
-            json.dump(credentials, handle)
-            handle.flush()
-            os.fsync(handle.fileno())
-        os.replace(temp_path, LASTFM_CREDENTIALS_PATH)
-        os.chmod(LASTFM_CREDENTIALS_PATH, 0o600)
-    finally:
-        if os.path.exists(temp_path):
-            os.unlink(temp_path)
-
-
-def clear_lastfm_credentials():
-    LASTFM_CREDENTIALS.clear()
-    try:
-        os.remove(LASTFM_CREDENTIALS_PATH)
-    except FileNotFoundError:
-        pass
-
-
-def lastfm_signature(params, api_secret):
-    signature_text = "".join(
-        f"{key}{params[key]}"
-        for key in sorted(params)
-        if key not in {"format", "callback", "api_sig"}
-    ) + api_secret
-    return hashlib.md5(signature_text.encode("utf-8")).hexdigest()
-
-
-async def lastfm_request(client, params, *, api_secret=None):
-    query = {**params, "format": "json"}
-    if api_secret:
-        query["api_sig"] = lastfm_signature(params, api_secret)
-    try:
-        response = await client.get("/2.0/", params=query)
-        response.raise_for_status()
-        payload = response.json()
-    except httpx.HTTPStatusError as exc:
-        raise HTTPException(
-            status_code=502,
-            detail=lastfm_http_error_detail(exc.response),
-        ) from exc
-    except (httpx.HTTPError, ValueError) as exc:
-        raise HTTPException(
-            status_code=502,
-            detail=f"Не удалось получить ответ Last.fm: {str(exc)[:200]}",
-        ) from exc
-    if isinstance(payload, dict) and payload.get("error") is not None:
-        raise HTTPException(
-            status_code=502,
-            detail=f"Last.fm API {payload.get('error')}: {payload.get('message') or 'ошибка API'}",
-        )
-    return payload if isinstance(payload, dict) else {}
-
-
-async def lastfm_public_call(client, api_key, method, params=None):
-    return await lastfm_request(
-        client,
-        {"method": method, "api_key": api_key, **(params or {})},
-    )
-
-
-async def lastfm_signed_call(client, credentials, method, params=None):
-    signed = {
-        "method": method,
-        "api_key": credentials["api_key"],
-        "sk": credentials["session_key"],
-        **(params or {}),
-    }
-    return await lastfm_request(client, signed, api_secret=credentials["api_secret"])
-
-
-def recommendation_match(value):
-    try:
-        score = float(value)
-    except (TypeError, ValueError):
-        return 0.5
-    if score > 1.0:
-        score = score / 100.0
-    return max(0.0, min(1.0, score))
-
-
-def add_recommendation(bucket, raw, *, source, weight=1.0, match=None):
-    item = lastfm_track_item(raw, 0)
-    if not item:
-        return
-    key = (normalize(item["artist"]), normalize(item["title"]))
-    score = recommendation_match(match if match is not None else raw.get("match"))
-    entry = bucket.setdefault(key, {
-        **item,
-        "score": 0.0,
-        "support": 0,
-        "reasons": [],
-        "_sources": set(),
-    })
-    entry["score"] += weight * (0.35 + 0.65 * score)
-    if source not in entry["_sources"]:
-        entry["_sources"].add(source)
-        entry["support"] += 1
-        entry["reasons"].append(source)
-
-
-async def add_artist_top_tracks(
-    client, api_key, artist_name, bucket, *, source, weight=1.0, limit=5
-):
-    payload = await lastfm_public_call(
-        client, api_key, "artist.getTopTracks",
-        {"artist": artist_name, "autocorrect": 1, "limit": limit},
-    )
-    raw_items = lastfm_as_list((payload.get("toptracks") or {}).get("track"))
-    for raw in raw_items:
-        add_recommendation(
-            bucket, raw, source=source, weight=weight,
-            match=raw.get("match", 0.5),
-        )
-    await asyncio.sleep(0.2)
-
-
-def finalize_recommendations(bucket, count):
-    entries = sorted(
-        bucket.values(),
-        key=lambda item: (
-            item["support"],
-            item["score"],
-            int(item.get("listeners") or 0) if str(item.get("listeners") or "").isdigit() else 0,
-        ),
-        reverse=True,
-    )
-    results = []
-    for rank, item in enumerate(entries[:count], start=1):
-        item["rank"] = rank
-        item["recommendation_score"] = round(item.pop("score"), 3)
-        item.pop("_sources", None)
-        item["recommendation_reason"] = " • ".join(item.pop("reasons"))
-        item["support"] = int(item["support"])
-        results.append(item)
-    return results
-
-
-@app.post("/lastfm/auth/token")
-async def lastfm_auth_token(request: LastFMAuthStart):
-    async with httpx.AsyncClient(
-        base_url="https://ws.audioscrobbler.com",
-        headers={"User-Agent": "slskd-song-queue/2.9.0"},
-        timeout=25,
-    ) as client:
-        payload = await lastfm_request(
-            client,
-            {"method": "auth.getToken", "api_key": request.api_key},
-            api_secret=request.api_secret,
-        )
-    token = str(payload.get("token") or "").strip()
-    if not token:
-        raise HTTPException(status_code=502, detail="Last.fm не вернул токен авторизации.")
-    authorize_url = "https://www.last.fm/api/auth/?" + urlencode({
-        "api_key": request.api_key,
-        "token": token,
-    })
-    return {"token": token, "authorize_url": authorize_url}
-
-
-@app.post("/lastfm/auth/session")
-async def lastfm_auth_session(request: LastFMAuthComplete):
-    async with httpx.AsyncClient(
-        base_url="https://ws.audioscrobbler.com",
-        headers={"User-Agent": "slskd-song-queue/2.9.0"},
-        timeout=25,
-    ) as client:
-        payload = await lastfm_request(
-            client,
-            {
-                "method": "auth.getSession",
-                "api_key": request.api_key,
-                "token": request.token,
-            },
-            api_secret=request.api_secret,
-        )
-    session = payload.get("session") or {}
-    session_key = str(session.get("key") or "").strip()
-    username = str(session.get("name") or "").strip()
-    if not session_key or not username:
-        raise HTTPException(
-            status_code=502,
-            detail="Last.fm не вернул session key и имя пользователя.",
-        )
-    credentials = {
-        "api_key": request.api_key,
-        "api_secret": request.api_secret,
-        "session_key": session_key,
-        "username": username,
-    }
-    try:
-        save_lastfm_credentials(credentials)
+        recommendations.save_account(account)
     except OSError as exc:
-        raise HTTPException(
-            status_code=500,
-            detail="Не удалось безопасно сохранить подключение Last.fm в /data.",
-        ) from exc
-    LASTFM_CREDENTIALS.clear()
-    LASTFM_CREDENTIALS.update(credentials)
-    return {"connected": True, "username": username}
+        raise HTTPException(status_code=500, detail="Не удалось сохранить настройки в /data.") from exc
+    recommendations.ACCOUNT.clear()
+    recommendations.ACCOUNT.update(account)
+    return await recommendation_account()
 
 
-@app.get("/lastfm/auth/status")
-async def lastfm_auth_status():
-    return {
-        "connected": bool(LASTFM_CREDENTIALS.get("session_key")),
-        "username": LASTFM_CREDENTIALS.get("username"),
-    }
-
-
-@app.delete("/lastfm/auth/session")
-async def lastfm_auth_disconnect():
-    clear_lastfm_credentials()
+@app.delete("/recommendations/account")
+async def delete_recommendation_account():
+    recommendations.clear_account()
+    recommendations.ACCOUNT.clear()
     return {"connected": False}
 
 
-@app.post("/lastfm/recommendations")
-async def lastfm_recommendations(request: LastFMRequest):
-    credentials = LASTFM_CREDENTIALS
-    if not credentials.get("api_key") or not credentials.get("session_key"):
-        raise HTTPException(
-            status_code=401,
-            detail="Сначала подключите аккаунт Last.fm через API key и shared secret.",
+@app.post("/recommendations")
+async def get_recommendations(request: recommendations.RecommendationRequest):
+    async with recommendations.http_client() as client:
+        return await recommendations.build_recommendations(
+            request, dict(recommendations.ACCOUNT), client
         )
-    username = credentials["username"]
-    api_key = credentials["api_key"]
-    bucket = {}
-    label = ""
 
-    async with httpx.AsyncClient(
-        base_url="https://ws.audioscrobbler.com",
-        headers={"User-Agent": "slskd-song-queue/2.9.0"},
-        timeout=25,
-    ) as client:
-        if request.mode in {"personal_recommended_tracks", "history_mix"}:
-            personal_recommendations = request.mode == "personal_recommended_tracks"
-            if personal_recommendations:
-                label = f"Персональные рекомендации {username} по топ-трекам за 3 месяца"
-                history_basis = "top"
-                history_period = "3month"
-            else:
-                label = f"Рекомендации на основе прослушиваний {username}"
-                history_basis = request.history_basis
-                history_period = request.period
-
-            if history_basis == "recent":
-                payload = await lastfm_public_call(
-                    client, api_key, "user.getRecentTracks",
-                    {"user": username, "limit": 100, "extended": 1},
-                )
-                raw_history = lastfm_as_list((payload.get("recenttracks") or {}).get("track"))
-            else:
-                payload = await lastfm_public_call(
-                    client, api_key, "user.getTopTracks",
-                    {"user": username, "period": history_period, "limit": 100},
-                )
-                raw_history = lastfm_as_list((payload.get("toptracks") or {}).get("track"))
-
-            track_frequency = {}
-            artist_frequency = {}
-            heard_keys = set()
-            for raw in raw_history:
-                track = lastfm_track_item(raw, 0)
-                if not track:
-                    continue
-                track_key = (normalize(track["artist"]), normalize(track["title"]))
-                heard_keys.add(track_key)
-                track_frequency[track_key] = track_frequency.get(track_key, 0) + 1
-                artist_key = normalize(track["artist"])
-                artist_frequency[artist_key] = {
-                    "name": track["artist"],
-                    "count": artist_frequency.get(artist_key, {}).get("count", 0) + 1,
-                }
-
-            seeds = sorted(
-                track_frequency.items(),
-                key=lambda pair: pair[1],
-                reverse=True,
-            )[:6]
-            artist_seeds = sorted(
-                artist_frequency.values(),
-                key=lambda item: item["count"],
-                reverse=True,
-            )[:3]
-
-            for (artist_key, track_key), frequency in seeds:
-                seed_artist = next(
-                    (
-                        lastfm_artist_name(raw.get("artist"))
-                        for raw in raw_history
-                        if normalize(lastfm_artist_name(raw.get("artist"))) == artist_key
-                        and normalize(raw.get("name") or raw.get("title") or "") == track_key
-                    ),
-                    "",
-                )
-                seed_track = next(
-                    (
-                        str(raw.get("name") or raw.get("title") or "")
-                        for raw in raw_history
-                        if normalize(lastfm_artist_name(raw.get("artist"))) == artist_key
-                        and normalize(raw.get("name") or raw.get("title") or "") == track_key
-                    ),
-                    "",
-                )
-                if not seed_artist or not seed_track:
-                    continue
-                similar = await lastfm_public_call(
-                    client, api_key, "track.getSimilar",
-                    {"artist": seed_artist, "track": seed_track, "autocorrect": 1, "limit": 18},
-                )
-                results = lastfm_as_list((similar.get("similartracks") or {}).get("track"))
-                seed_weight = 1.0 + min(0.5, frequency / 5.0)
-                for raw in results:
-                    candidate = lastfm_track_item(raw, 0)
-                    if not candidate:
-                        continue
-                    key = (normalize(candidate["artist"]), normalize(candidate["title"]))
-                    if key in heard_keys:
-                        continue
-                    add_recommendation(
-                        bucket, raw,
-                        source=f"Похоже на: {seed_artist} — {seed_track}",
-                        weight=seed_weight,
-                    )
-                await asyncio.sleep(0.2)
-
-            similar_artists = {}
-            for seed in artist_seeds:
-                payload = await lastfm_public_call(
-                    client, api_key, "artist.getSimilar",
-                    {"artist": seed["name"], "autocorrect": 1, "limit": 5},
-                )
-                artists = lastfm_as_list((payload.get("similarartists") or {}).get("artist"))
-                for raw_artist in artists:
-                    name = lastfm_artist_name(raw_artist)
-                    if not name or normalize(name) == normalize(seed["name"]):
-                        continue
-                    key = normalize(name)
-                    match = recommendation_match(raw_artist.get("match"))
-                    existing = similar_artists.get(key)
-                    source = f"Похоже на исполнителя: {seed['name']}"
-                    if existing is None or match > existing["match"]:
-                        similar_artists[key] = {
-                            "name": name,
-                            "match": match,
-                            "source": source,
-                        }
-                await asyncio.sleep(0.2)
-
-            for similar_artist in sorted(
-                similar_artists.values(),
-                key=lambda item: item["match"],
-                reverse=True,
-            )[:6]:
-                await add_artist_top_tracks(
-                    client, api_key, similar_artist["name"], bucket,
-                    source=similar_artist["source"],
-                    weight=similar_artist["match"],
-                    limit=4,
-                )
-
-            for key, entry in list(bucket.items()):
-                if (normalize(entry["artist"]), normalize(entry["title"])) in heard_keys:
-                    bucket.pop(key, None)
-
-        elif request.mode == "artist_discovery":
-            if not request.artist:
-                raise HTTPException(status_code=422, detail="Укажите исполнителя.")
-            label = f"Рекомендации по исполнителю {request.artist}"
-            payload = await lastfm_public_call(
-                client, api_key, "artist.getSimilar",
-                {"artist": request.artist, "autocorrect": 1, "limit": 12},
-            )
-            similar_artists = lastfm_as_list((payload.get("similarartists") or {}).get("artist"))
-            for artist in similar_artists[:min(12, max(5, request.count // 3))]:
-                name = lastfm_artist_name(artist)
-                if not name:
-                    continue
-                await add_artist_top_tracks(
-                    client, api_key, name, bucket,
-                    source=f"Похож на {request.artist}",
-                    weight=recommendation_match(artist.get("match")),
-                    limit=5,
-                )
-
-        else:  # tag_discovery
-            if not request.tag:
-                raise HTTPException(status_code=422, detail="Укажите жанр или тег.")
-            label = f"Рекомендации по тегу {request.tag}"
-            payload = await lastfm_public_call(
-                client, api_key, "tag.getTopArtists",
-                {"tag": request.tag, "limit": 12},
-            )
-            seed_artists = lastfm_as_list((payload.get("topartists") or {}).get("artist"))
-            related_artists = {}
-            for seed_artist in seed_artists[:5]:
-                seed_name = lastfm_artist_name(seed_artist)
-                if not seed_name:
-                    continue
-                similar = await lastfm_public_call(
-                    client, api_key, "artist.getSimilar",
-                    {"artist": seed_name, "autocorrect": 1, "limit": 4},
-                )
-                for raw_artist in lastfm_as_list((similar.get("similarartists") or {}).get("artist")):
-                    name = lastfm_artist_name(raw_artist)
-                    if not name:
-                        continue
-                    key = normalize(name)
-                    score = recommendation_match(raw_artist.get("match"))
-                    previous = related_artists.get(key)
-                    if previous is None or score > previous["score"]:
-                        related_artists[key] = {
-                            "name": name,
-                            "score": score,
-                            "source": f"По тегу {request.tag} через {seed_name}",
-                        }
-                await asyncio.sleep(0.2)
-            for artist in sorted(
-                related_artists.values(),
-                key=lambda item: item["score"],
-                reverse=True,
-            )[:8]:
-                await add_artist_top_tracks(
-                    client, api_key, artist["name"], bucket,
-                    source=artist["source"], weight=artist["score"], limit=4,
-                )
-
-    results = finalize_recommendations(bucket, request.count)
-    return {
-        "mode": request.mode,
-        "label": label,
-        "kind": "track",
-        "count": len(results),
-        "items": results,
-    }
 
 
 @app.get("/health")
 async def health():
-    return {"status": "ok"}
+    return {"status": "ok", "version": APP_VERSION, "access_token_required": bool(ACCESS_TOKEN)}
+
+
+@app.get("/slskd/status")
+async def slskd_status():
+    """Check that slskd answers with the configured API key."""
+    if not API_KEY:
+        return {"state": "not_configured", "message": "Не задан SLSKD_API_KEY"}
+    try:
+        async with httpx.AsyncClient(
+            base_url=SLSKD_URL, headers={"X-API-Key": API_KEY}, timeout=8,
+        ) as client:
+            response = await client.get("/api/v0/application")
+    except httpx.HTTPError as exc:
+        return {"state": "unreachable", "message": f"Нет связи со slskd: {str(exc)[:150]}"}
+    if response.status_code in {401, 403}:
+        return {"state": "unauthorized", "message": "slskd отклонил API-ключ"}
+    if response.status_code >= 400:
+        return {"state": "error", "message": f"slskd HTTP {response.status_code}"}
+    server = {}
+    try:
+        payload = response.json()
+        if isinstance(payload, dict) and isinstance(payload.get("server"), dict):
+            server = payload["server"]
+    except ValueError:
+        pass
+    connected = server.get("isConnected")
+    if connected is None:
+        connected = "connected" in str(server.get("state", "")).lower()
+    return {
+        "state": "ok" if connected else "soulseek_offline",
+        "message": "slskd подключён" if connected else "slskd работает, но не подключён к Soulseek",
+    }
+
+
+def prune_batches(now: float | None = None):
+    """Forget finished batches that are too old or beyond the history limit."""
+    now = time.time() if now is None else now
+    finished = sorted(
+        (
+            (batch.get("finished_at") or 0, batch_id)
+            for batch_id, batch in BATCHES.items()
+            if batch.get("finished") and batch_id != CURRENT_BATCH_ID
+        ),
+        reverse=True,
+    )
+    for position, (finished_at, batch_id) in enumerate(finished):
+        too_old = now - finished_at > BATCH_RETENTION_HOURS * 3600
+        if too_old or position >= BATCH_HISTORY_LIMIT:
+            BATCHES.pop(batch_id, None)
+
+
+@app.get("/batches/current")
+async def current_batch():
+    """The running batch, or the most recently started one if none is running."""
+    if CURRENT_BATCH_ID and CURRENT_BATCH_ID in BATCHES:
+        return {"batch_id": CURRENT_BATCH_ID}
+    latest = max(BATCHES.items(), key=lambda pair: pair[1].get("created_at", 0), default=None)
+    return {"batch_id": latest[0] if latest else None}
 
 
 @app.post("/songs")
@@ -1291,8 +823,11 @@ async def queue_songs(request: SongList):
                     detail="Не удалось дождаться остановки предыдущего поиска. Новый поиск не запущен, чтобы не превысить лимит параллельности slskd.",
                 ) from exc
 
+        prune_batches()
         batch_id = str(uuid.uuid4())
         BATCHES[batch_id] = {
+            "created_at": time.time(),
+            "finished_at": None,
             "finished": False,
             "search_finished": False,
             "cancel_requested": False,
@@ -1383,5 +918,6 @@ async def get_batch(batch_id: str):
         ),
         "downloaded": counts.get("downloaded", 0),
         "not_found": counts.get("not_found", 0),
+        "searched": sum(item["status"] not in {"pending", "searching"} for item in results),
         "results": results,
     }

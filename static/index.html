@@ -8,532 +8,678 @@
 *{box-sizing:border-box}body{margin:0;padding:32px 16px;background:radial-gradient(ellipse at 20% 0,#26334a,transparent 55%),#11151c}
 main{max-width:1000px;margin:auto}.top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:28px}
 h1{font-size:24px;margin:0}h2{font-size:18px;margin:0 0 8px}.muted{color:#9ba7b7;font-size:13px}
+.version{font-size:12px;color:#9ba7b7;font-weight:500;margin-left:6px}
 .card{background:#1b2029;border:1px solid #303846;border-radius:16px;padding:22px;margin-bottom:16px}
 textarea{width:100%;min-height:210px;resize:vertical;background:#11151c;border:1px solid #394353;border-radius:10px;padding:14px;color:#edf2f7;font:14px/1.7 ui-monospace,monospace}
-button{background:#929fff;color:#111629;border:0;border-radius:9px;padding:11px 17px;font-weight:700;cursor:pointer}button:disabled{opacity:.5;cursor:not-allowed}
-button.secondary{background:#343d4c;color:#e8edf5}button.danger{background:#8f3942;color:#fff}
-.row{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:14px}.actions{display:flex;gap:8px;flex-wrap:wrap}
-.error{color:#ff9da3;margin-top:10px;white-space:pre-wrap}
+button{background:#929fff;color:#111629;border:0;border-radius:9px;padding:11px 17px;font-weight:700;cursor:pointer;font:inherit;font-weight:700}button:disabled{opacity:.5;cursor:not-allowed}
+button.secondary{background:#343d4c;color:#e8edf5}button.danger{background:#8f3942;color:#fff}button.link{background:none;color:#aab6ff;padding:0;font-weight:600}
+button.small{padding:6px 11px;font-size:13px}
+a{color:#aab6ff}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:14px}.actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.error{color:#ff9da3;margin-top:10px;white-space:pre-wrap}.warn{color:#f0cf75;margin-top:10px;white-space:pre-wrap}
 .metrics{display:flex;gap:28px;flex-wrap:wrap;margin:16px 0}.metric strong{display:block;font-size:20px}
-table{width:100%;border-collapse:collapse;min-width:620px}th,td{text-align:left;padding:12px;border-bottom:1px solid #303846;vertical-align:top}th{color:#9ba7b7;font-weight:500}
+table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:12px;border-bottom:1px solid #303846;vertical-align:top}th{color:#9ba7b7;font-weight:500}
 .wrap{overflow:auto;border:1px solid #303846;border-radius:10px}.pill{display:inline-block;border-radius:15px;padding:3px 8px;background:#293449;font-size:12px;white-space:nowrap}
-.pill.downloaded,.pill.queued{background:#173b30;color:#67e0b0}.pill.pending{background:#293449;color:#cbd4e2}.pill.not_found,.pill.paused,.pill.monitoring_timeout{background:#423b23;color:#f0cf75}.pill.failed,.pill.error,.pill.slskd_error,.pill.cancelled{background:#40282d;color:#ff9da3}
-.bar{height:5px;background:#303846;border-radius:8px;overflow:hidden;margin-top:6px}.bar i{display:block;height:100%;background:#8b9cff}
-details{border-top:1px solid #303846;padding-top:14px;margin-top:14px}summary{cursor:pointer;font-weight:600}.settings-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:14px}
-.field{display:flex;flex-direction:column;gap:5px}.field label{font-size:13px;color:#c4ccda}.field input[type=number]{width:100%;background:#11151c;border:1px solid #394353;border-radius:8px;padding:9px;color:#edf2f7;font:inherit}
+.pill.downloaded{background:#173b30;color:#67e0b0}.pill.queued{background:#1d3340;color:#7cc8ef}.pill.pending{background:#293449;color:#cbd4e2}
+.pill.searching,.pill.adding,.pill.connecting{background:#2e2f55;color:#b9c0ff}.pill.downloading{background:#173b30;color:#8ff0c6}
+.pill.not_found,.pill.paused,.pill.monitoring_timeout{background:#423b23;color:#f0cf75}.pill.failed,.pill.error,.pill.slskd_error,.pill.cancelled{background:#40282d;color:#ff9da3}
+.pill.searching::before,.pill.adding::before,.pill.connecting::before,.pill.downloading::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:currentColor;margin-right:6px;vertical-align:1px;animation:pulse 1.2s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:.25}50%{opacity:1}}
+@media(prefers-reduced-motion:reduce){.pill::before{animation:none!important}}
+.bar{height:5px;background:#303846;border-radius:8px;overflow:hidden;margin-top:6px}.bar i{display:block;height:100%;background:#8b9cff}.bar.green i{background:#67e0b0}
+details{border-top:1px solid #303846;padding-top:14px;margin-top:14px}summary{cursor:pointer;font-weight:600}summary .muted{font-weight:400;margin-left:8px}
+.settings-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:14px}
+.field{display:flex;flex-direction:column;gap:5px}.field label{font-size:13px;color:#c4ccda}
+.field input[type=number],input[type=text],input[type=password],.field select{width:100%;background:#11151c;border:1px solid #394353;border-radius:8px;padding:9px;color:#edf2f7;font:inherit}
 .checkrow{display:flex;align-items:center;gap:9px;margin-top:14px;color:#c4ccda;font-size:13px}.checkrow input{width:16px;height:16px}
-@media(max-width:650px){body{padding:18px 10px}.card{padding:16px}.top{align-items:flex-start;flex-direction:column}.settings-grid{grid-template-columns:1fr}.row{align-items:flex-start;flex-direction:column}}
-
 .tabbar{display:flex;gap:8px;margin:0 0 16px;flex-wrap:wrap}
 .tab-button{background:#252d3a;color:#cbd4e2;border:1px solid #394353}
 .tab-button.active{background:#929fff;color:#111629;border-color:#929fff}
-.tab-panel[hidden],.mode-field[hidden]{display:none}
-input[type=text],input[type=password],.field select{width:100%;background:#11151c;border:1px solid #394353;border-radius:8px;padding:10px;color:#edf2f7;font:inherit}
-.field select{cursor:pointer}
-.lf-seeds{min-height:112px;resize:vertical}
-.key-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:end}
-.key-row .field{min-width:0}
+[hidden]{display:none!important}
+.filters{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 12px}
+.filters button{background:#252d3a;color:#cbd4e2;border:1px solid #394353;padding:6px 11px;font-size:13px}
+.filters button[aria-pressed=true]{background:#929fff;color:#111629;border-color:#929fff}
+.filters .n{opacity:.75;margin-left:4px;font-weight:500}
+.fname{word-break:break-all}
 .lf-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:14px}
 .lf-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:16px}
-.lf-results-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:16px 0}
-.lf-result-table{min-width:550px}
+.lf-results-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:0 0 12px;flex-wrap:wrap}
 .track-check{width:18px;height:18px;accent-color:#929fff}
 .lf-meta{color:#9ba7b7;font-size:12px;margin-top:3px}
-@media(max-width:650px){.lf-grid{grid-template-columns:1fr}.key-row{grid-template-columns:1fr 1fr}.key-row .field{grid-column:1/-1}}
-
+.support{color:#f0cf75;font-weight:600}
+.spinner{display:inline-block;width:14px;height:14px;border:2px solid #394353;border-top-color:#929fff;border-radius:50%;animation:spin .8s linear infinite;vertical-align:-2px;margin-right:6px}
+@keyframes spin{to{transform:rotate(360deg)}}
+.account-line{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#6b7280;margin-right:5px;vertical-align:1px}.dot.ok{background:#67e0b0}.dot.bad{background:#ff9da3}.dot.warn{background:#f0cf75}
+.status-line{display:flex;flex-direction:column;align-items:flex-end;gap:2px}
+@media(max-width:650px){
+  body{padding:18px 10px}.card{padding:16px}.top{align-items:flex-start;flex-direction:column}.status-line{align-items:flex-start}
+  .settings-grid,.lf-grid{grid-template-columns:1fr}.row{align-items:flex-start;flex-direction:column}
+  table.cards thead{display:none}table.cards tr{display:block;border-bottom:1px solid #303846;padding:8px 0}
+  table.cards td{display:block;border:0;padding:4px 12px}
+  table.cards td[data-label]::before{content:attr(data-label);display:block;color:#9ba7b7;font-size:12px}
+}
 </style>
 </head>
 <body><main>
-<header class="top"><div><h1>Song Queue</h1><div class="muted">Поиск MP3 / FLAC и очередь загрузок через slskd</div></div><div class="muted" id="health">Проверка сервиса…</div></header>
+<header class="top">
+  <div><h1>Song Queue<span class="version" id="version"></span></h1><div class="muted">Поиск MP3 / FLAC и очередь загрузок через slskd</div></div>
+  <div class="status-line muted" aria-live="polite">
+    <span id="health">Проверка сервиса…</span>
+    <span id="slskdStatus"></span>
+  </div>
+</header>
+
+<section class="card" id="tokenCard" hidden>
+  <h2>Нужен токен доступа</h2>
+  <p class="muted">На сервере задан <code>ACCESS_TOKEN</code>. Введите его, и он сохранится в этом браузере.</p>
+  <form id="tokenForm" class="actions">
+    <input id="accessToken" type="password" autocomplete="current-password" placeholder="Токен доступа" style="max-width:320px">
+    <button type="submit">Сохранить</button>
+  </form>
+</section>
 
 <nav class="tabbar" role="tablist" aria-label="Разделы приложения">
-  <button class="tab-button active" type="button" data-tab="download" role="tab" aria-selected="true">Очередь загрузки</button>
-  <button class="tab-button" type="button" data-tab="lastfm" role="tab" aria-selected="false">Рекомендации Last.fm</button>
+  <button class="tab-button active" type="button" id="tabbtn-download" data-tab="download" role="tab" aria-selected="true" aria-controls="tab-download">Очередь загрузки</button>
+  <button class="tab-button" type="button" id="tabbtn-recs" data-tab="recs" role="tab" aria-selected="false" aria-controls="tab-recs" tabindex="-1">Рекомендации</button>
 </nav>
-<div id="tab-download" class="tab-panel">
+
+<div id="tab-download" class="tab-panel" role="tabpanel" aria-labelledby="tabbtn-download">
 <section class="card">
   <h2>Список композиций</h2>
-  <p class="muted">Один трек на строку: Исполнитель — Название. Другие форматы, включая LRC, игнорируются.</p>
-  <textarea id="songs" placeholder="Daft Punk — Giorgio by Moroder&#10;Massive Attack — Teardrop"></textarea>
-  <div class="settings-grid">
-    <div class="field">
-      <label for="maxParallelSearches">Одновременно активных поисков</label>
-      <input id="maxParallelSearches" type="number" min="1" max="20" step="1" value="5">
-      <span class="muted">Можно задать от 1 до 20 активных поисков. Старт запросов дозируется с интервалом не менее секунды.</span>
-    </div>
-  </div>
-  <details>
-    <summary>Настройки поиска</summary>
+  <p class="muted">Один трек на строку: Исполнитель — Название. Подходят тире, дефис и «/». Не больше 100 строк.</p>
+  <textarea id="songs" aria-describedby="parseInfo" placeholder="Daft Punk — Giorgio by Moroder&#10;Massive Attack - Teardrop"></textarea>
+  <div class="muted" id="parseInfo" aria-live="polite"></div>
+  <details id="settingsBlock">
+    <summary>Настройки поиска <span class="muted" id="settingsSummary"></span></summary>
     <div class="settings-grid">
       <div class="field">
-        <label for="searchDuration">Длительность первого поиска, секунд</label>
-        <input id="searchDuration" type="number" min="5" max="180" step="5" value="25">
-        <span class="muted">Время ожидания результатов по каждому треку.</span>
+        <label for="maxParallelSearches">Поисков одновременно (1–20)</label>
+        <input id="maxParallelSearches" type="number" min="1" max="20" step="1" value="5">
       </div>
       <div class="field">
-        <label for="deepSearchDuration">Длительность одного запроса второго поиска, секунд</label>
+        <label for="searchDuration">Первый поиск, секунд</label>
+        <input id="searchDuration" type="number" min="5" max="180" step="5" value="25">
+      </div>
+      <div class="field">
+        <label for="deepSearchDuration">Повторный поиск, секунд на запрос</label>
         <input id="deepSearchDuration" type="number" min="10" max="300" step="5" value="60">
-        <span class="muted">Каждый запрос второго прохода ждёт результаты указанное число секунд.</span>
       </div>
     </div>
-    <label class="checkrow"><input id="retryNotFound" type="checkbox" checked> После первого прохода повторно искать ненайденные треки</label>
+    <label class="checkrow"><input id="retryNotFound" type="checkbox" checked> Повторно искать ненайденные упрощённым запросом</label>
+    <p class="muted"><button type="button" class="link" id="resetSettings">Сбросить к настройкам сервера</button></p>
   </details>
   <div class="row">
     <span class="muted" id="count">0 композиций</span>
     <div class="actions">
-      <button id="submit">Найти и скачать →</button>
-      <button id="cancel" class="danger" disabled>Прервать</button>
+      <button id="clearSongs" type="button" class="secondary">Очистить</button>
+      <button id="submit" type="button" title="Ctrl+Enter">Найти и скачать →</button>
+      <button id="cancel" type="button" class="danger" disabled>Прервать</button>
     </div>
   </div>
-  <p class="muted" id="submitHint">Повторный запуск остановит текущий поиск и запустит новый список. Уже начатые загрузки продолжатся.</p>
-  <div class="error" id="error"></div>
+  <p class="muted" id="submitHint">Новый запуск остановит текущий поиск. Начатые загрузки продолжатся.</p>
+  <div class="error" id="error" role="alert"></div>
 </section>
 <section class="card" id="results" hidden>
-  <h2>Результаты</h2>
-  <div class="metrics">
-    <div class="metric"><span class="muted">Отправлено</span><strong id="total">0</strong></div>
-    <div class="metric"><span class="muted">В очереди / скачивается / готово</span><strong id="queued">0</strong></div>
-    <div class="metric"><span class="muted">Не найдено</span><strong id="missing">0</strong></div>
-    <div class="metric"><span class="muted">Активных поисков / лимит</span><strong id="activeSearches">0 / 2</strong></div>
+  <div class="lf-results-head">
+    <h2 style="margin:0">Результаты</h2>
+    <button id="retryMissing" type="button" class="secondary small" hidden>Повторить ненайденные</button>
   </div>
-  <p class="muted" id="caption">Обновление статусов автоматически</p>
-  <div class="bar"><i id="progress" style="width:0"></i></div>
-  <div class="wrap"><table><thead><tr><th>Композиция</th><th>Состояние</th><th>Файл / прогресс</th></tr></thead><tbody id="rows"></tbody></table></div>
+  <div class="metrics">
+    <div class="metric"><span class="muted">Поиск</span><strong id="searchMetric">0 / 0</strong><div class="bar"><i id="searchBar" style="width:0"></i></div></div>
+    <div class="metric"><span class="muted">Загрузки готовы</span><strong id="downloadMetric">0 из 0</strong><div class="bar green"><i id="downloadBar" style="width:0"></i></div></div>
+    <div class="metric"><span class="muted">Не найдено</span><strong id="missing">0</strong></div>
+    <div class="metric"><span class="muted">Активных поисков / лимит</span><strong id="activeSearches">0 / 5</strong></div>
+  </div>
+  <p class="muted" id="caption" aria-live="polite">Обновление статусов автоматически</p>
+  <div class="filters" id="filters" role="group" aria-label="Фильтр по состоянию"></div>
+  <div class="wrap"><table class="cards"><thead><tr><th>Композиция</th><th>Состояние</th><th>Файл / прогресс</th></tr></thead><tbody id="rows"></tbody></table></div>
+  <p class="muted" id="emptyFilter" hidden>Нет треков с таким состоянием.</p>
 </section>
-
 </div>
-<div id="tab-lastfm" class="tab-panel" hidden>
+
+<div id="tab-recs" class="tab-panel" role="tabpanel" aria-labelledby="tabbtn-recs" hidden>
   <section class="card">
-    <h2>Подключение личного аккаунта Last.fm</h2>
-    <p class="muted">Для персональных рекомендаций Last.fm нужно подтвердить доступ приложения к аккаунту. Введи API key и Shared Secret со страницы API Account. Пароль Last.fm приложению не нужен.</p>
-    <div id="lastfmAuthFields" class="lf-grid">
-      <div class="field">
-        <label for="lastfmApiKey">API key</label>
-        <input id="lastfmApiKey" type="password" autocomplete="off" placeholder="API key Last.fm">
-      </div>
-      <div class="field">
-        <label for="lastfmApiSecret">Shared Secret</label>
-        <input id="lastfmApiSecret" type="password" autocomplete="off" placeholder="Shared Secret Last.fm">
-      </div>
+    <div id="accountConnected" class="account-line" hidden>
+      <span><span class="dot ok"></span>ListenBrainz: <strong id="accountName"></strong> <span class="muted" id="accountToken"></span></span>
+      <button type="button" class="link" id="accountEdit">Изменить</button>
+      <button type="button" class="link" id="accountDisconnect">Отключить</button>
     </div>
-    <div class="lf-actions">
-      <button id="lastfmStartAuth" type="button">Подключить аккаунт Last.fm</button>
-      <a id="lastfmAuthorizeLink" href="#" target="_blank" rel="noopener" hidden>1. Открыть Last.fm и разрешить доступ</a>
-      <button id="lastfmCompleteAuth" type="button" class="secondary" hidden>2. Я разрешил доступ — завершить подключение</button>
-      <button id="lastfmDisconnect" type="button" class="secondary" hidden>Отключить аккаунт</button>
-      <span class="muted" id="lastfmAuthStatus">Аккаунт не подключён.</span>
-    </div>
-    <p class="muted">После подключения API key, Shared Secret и session key сохраняются в файле <code>/data/lastfm_credentials.json</code> внутри контейнера. В Compose для этого используется локальная папка <code>./data</code>, исключённая из Git.</p>
-    <div class="error" id="lastfmAuthError"></div>
+    <form id="accountForm">
+      <h2>Ваш профиль ListenBrainz</h2>
+      <p class="muted">Нужен только для режима «По моим прослушиваниям». Похожие исполнители и поиск по тегу работают без него. Чтобы история пополнялась, включите отправку прослушиваний в ListenBrainz в своём плеере или скробблере.</p>
+      <div class="lf-grid">
+        <div class="field">
+          <label for="lbUsername">Имя пользователя</label>
+          <input id="lbUsername" type="text" autocomplete="username" placeholder="Имя на listenbrainz.org" required>
+        </div>
+        <div class="field">
+          <label for="lbToken">User token (необязательно)</label>
+          <input id="lbToken" type="password" autocomplete="off" placeholder="listenbrainz.org → Settings">
+        </div>
+      </div>
+      <div class="lf-actions">
+        <button type="submit">Сохранить</button>
+        <button type="button" class="secondary" id="accountCancel" hidden>Отмена</button>
+      </div>
+    </form>
+    <div class="error" id="accountError" role="alert"></div>
   </section>
 
   <section class="card">
-    <h2>Что открыть для прослушивания дальше?</h2>
-    <div class="lf-grid">
-      <div class="field">
-        <label for="lastfmMode">Способ рекомендаций</label>
-        <select id="lastfmMode">
-          <option value="personal_recommended_tracks">Персональные рекомендации по моим топ-трекам за 3 месяца</option>
-          <option value="history_mix">Похожие на то, что я слушаю</option>
-          <option value="artist_discovery">Найти музыку по исполнителю</option>
-          <option value="tag_discovery">Найти музыку по жанру / тегу</option>
-        </select>
+    <h2>Что послушать дальше?</h2>
+    <form id="recForm">
+      <div class="lf-grid">
+        <div class="field">
+          <label for="recMode">Способ</label>
+          <select id="recMode">
+            <option value="history_mix">По моим прослушиваниям</option>
+            <option value="artist_discovery">Похожие на исполнителя</option>
+            <option value="tag_discovery">По жанру / тегу</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="recCount">Сколько треков</label>
+          <input id="recCount" type="number" min="5" max="100" step="5" value="40">
+        </div>
+        <div class="field mode-field" data-modes="history_mix">
+          <label for="recBasis">На основе</label>
+          <select id="recBasis">
+            <option value="top">Самых прослушиваемых треков</option>
+            <option value="recent">Последних 100 прослушиваний</option>
+          </select>
+        </div>
+        <div class="field mode-field" data-modes="history_mix" id="recPeriodField">
+          <label for="recPeriod">За период</label>
+          <select id="recPeriod">
+            <option value="week">Неделя</option>
+            <option value="month">Месяц</option>
+            <option value="quarter" selected>3 месяца</option>
+            <option value="half_yearly">Полгода</option>
+            <option value="year">Год</option>
+            <option value="all_time">Всё время</option>
+          </select>
+        </div>
+        <div class="field mode-field" data-modes="artist_discovery">
+          <label for="recArtist">Исполнитель</label>
+          <input id="recArtist" type="text" placeholder="Например, Massive Attack">
+        </div>
+        <div class="field mode-field" data-modes="tag_discovery">
+          <label for="recTag">Жанр или тег</label>
+          <input id="recTag" type="text" placeholder="Например, trip hop, shoegaze">
+        </div>
       </div>
-      <div class="field">
-        <label for="lastfmCount">Сколько треков предложить</label>
-        <input id="lastfmCount" type="number" min="5" max="100" step="5" value="40">
+      <div class="lf-actions">
+        <button id="getRecs" type="submit">Подобрать →</button>
+        <span class="muted" id="recStatus" aria-live="polite"></span>
       </div>
-      <div class="field mode-field" data-modes="history_mix">
-        <label for="lastfmHistoryBasis">На основе какой части истории</label>
-        <select id="lastfmHistoryBasis">
-          <option value="recent">Последние прослушивания</option>
-          <option value="top">Мои самые прослушиваемые треки</option>
-        </select>
-      </div>
-      <div class="field mode-field" data-modes="history_mix" id="lastfmPeriodField" hidden>
-        <label for="lastfmPeriod">Период топа</label>
-        <select id="lastfmPeriod">
-          <option value="7day">7 дней</option>
-          <option value="1month">1 месяц</option>
-          <option value="3month" selected>3 месяца</option>
-          <option value="6month">6 месяцев</option>
-          <option value="12month">12 месяцев</option>
-          <option value="overall">За всё время</option>
-        </select>
-      </div>
-      <div class="field mode-field" data-modes="artist_discovery">
-        <label for="lastfmArtist">Исполнитель, который нравится</label>
-        <input id="lastfmArtist" type="text" placeholder="Например, Massive Attack">
-      </div>
-      <div class="field mode-field" data-modes="tag_discovery">
-        <label for="lastfmTag">Жанр или тег</label>
-        <input id="lastfmTag" type="text" placeholder="Например, trip-hop, shoegaze, ambient">
-      </div>
-    </div>
-    <div class="lf-actions">
-      <button id="getLastfm" type="button" disabled>Подобрать рекомендации →</button>
-      <span class="muted" id="lastfmStatus">Сначала подключи аккаунт Last.fm.</span>
-    </div>
-    <div class="error" id="lastfmError"></div>
+    </form>
+    <div class="error" id="recError" role="alert"></div>
+    <div class="warn" id="recWarnings"></div>
   </section>
 
-  <section class="card" id="lastfmResults" hidden>
+  <section class="card" id="recResults" hidden>
     <div class="lf-results-head">
       <div>
-        <h2 id="lastfmResultTitle">Рекомендации</h2>
-        <div class="muted" id="lastfmResultCount"></div>
+        <h2 id="recResultTitle" style="margin:0">Рекомендации</h2>
+        <div class="muted" id="recResultCount"></div>
       </div>
-      <button id="addLastfmTracks" type="button" class="secondary">Добавить выбранные в очередь slskd</button>
+      <div class="actions">
+        <button id="recSelectAll" type="button" class="secondary small">Выбрать все</button>
+        <button id="recSelectNone" type="button" class="secondary small">Снять все</button>
+        <button id="recToList" type="button">Перенести в список (0)</button>
+      </div>
     </div>
     <div class="wrap">
-      <table class="lf-result-table">
-        <thead><tr><th>В очередь</th><th>#</th><th>Трек</th><th>Почему он рекомендован</th></tr></thead>
-        <tbody id="lastfmRows"></tbody>
+      <table class="cards">
+        <thead><tr><th><span class="muted">✓</span></th><th>#</th><th>Трек</th><th>Почему</th></tr></thead>
+        <tbody id="recRows"></tbody>
       </table>
     </div>
-    <p class="muted">В объяснении указаны исходные треки или исполнители, на основе которых сформирована рекомендация. Выбранные треки можно передать в первую вкладку для поиска MP3 / FLAC через slskd.</p>
+    <p class="muted">Источники: ListenBrainz, MusicBrainz и Deezer. Название трека ведёт на страницу, где его можно послушать. Выбранные треки переносятся в список на первой вкладке.</p>
   </section>
 </div>
 </main>
 <script>
 const $=id=>document.getElementById(id);
 const labels={pending:"Ожидает слота",searching:"Поиск",adding:"Добавление",queued:"В очереди",connecting:"Подключение",downloading:"Скачивается",downloaded:"Скачан",not_found:"Не найден",paused:"Пауза",failed:"Ошибка загрузки",cancelled:"Прервано",slskd_error:"Ошибка slskd",error:"Ошибка",monitoring_timeout:"Нет обновлений"};
-const phases={queued:"Ожидание запуска",initial_search:"Первичный поиск",serial_retry:"Перепроверка пустых результатов по одному",deep_search:"Повторный расширенный поиск ненайденных треков",cancelling:"Останавливаем активные поиски…",cancelled_waiting_for_transfers:"Поиск прерван; уже добавленные загрузки продолжаются",waiting_for_transfers:"Поиск закончен; ожидаем завершения загрузок",finished:"Обработка завершена",cancelled:"Поиск прерван"};
-let timer=null;
-let activeBatchId=null;
+const phases={queued:"Ожидание запуска",initial_search:"Первичный поиск",serial_retry:"Перепроверка пустых результатов по одному",deep_search:"Повторный упрощённый поиск ненайденных",cancelling:"Останавливаем активные поиски…",cancelled_waiting_for_transfers:"Поиск прерван, начатые загрузки продолжаются",waiting_for_transfers:"Поиск закончен, ждём завершения загрузок",finished:"Готово",cancelled:"Поиск прерван"};
+const FILTERS=[
+  {id:"all",label:"Все",match:()=>true},
+  {id:"searching",label:"Ищется",match:s=>["pending","searching","adding"].includes(s)},
+  {id:"downloading",label:"Скачивается",match:s=>["queued","connecting","downloading","paused"].includes(s)},
+  {id:"downloaded",label:"Готово",match:s=>s==="downloaded"},
+  {id:"not_found",label:"Не найдено",match:s=>s==="not_found"},
+  {id:"errors",label:"Ошибки",match:s=>["failed","error","slskd_error","cancelled","monitoring_timeout"].includes(s)},
+];
+const RETRY_STATUSES=["not_found","failed","error","slskd_error","cancelled"];
+const SETTINGS_KEY="songQueue.settings",BATCH_KEY="songQueue.batch",TOKEN_KEY="songQueue.accessToken";
+const BASE_TITLE=document.title;
 
-function activateTab(name){
-  const selectedTab=["download","lastfm"].includes(name)?name:"download";
-  document.querySelectorAll(".tab-button").forEach(button=>{
-    const selected=button.dataset.tab===selectedTab;
-    button.classList.toggle("active",selected);
-    button.setAttribute("aria-selected",String(selected));
-    button.tabIndex=selected?0:-1;
-  });
-  document.querySelectorAll(".tab-panel").forEach(panel=>{
-    panel.hidden=panel.id!=="tab-"+selectedTab;
-  });
+// ---------- helpers ----------
+function plural(n,one,few,many){
+  const a=Math.abs(n)%100,b=a%10;
+  if(a>10&&a<20)return many;if(b===1)return one;if(b>=2&&b<=4)return few;return many;
 }
-document.querySelectorAll(".tab-button").forEach(button=>{
-  button.addEventListener("click",()=>activateTab(button.dataset.tab));
-});
-activateTab("download");
-function parseSongs(){
-  return $("songs").value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean).map(line=>{
-    let parts=line.split(/\s+[—–-]\s+/);
-    if(parts.length<2) parts=line.split(/\s+\/\s+/);
-    if(parts.length<2) return null;
-    return {artist:parts.shift().trim(),title:parts.join(" - ").trim()};
-  }).filter(x=>x&&x.artist&&x.title);
-}
+function tracksWord(n){return n+" "+plural(n,"композиция","композиции","композиций");}
+function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function fmtBytes(n){
   n=Number(n||0);if(n<1024)return n+" B";
   const units=["KB","MB","GB","TB"];let i=-1;do{n/=1024;i++;}while(n>=1024&&i<units.length-1);
   return n.toFixed(1)+" "+units[i];
 }
-function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+const FIELD_NAMES={songs:"Список",artist:"Исполнитель",title:"Название",search_duration_seconds:"Первый поиск",deep_search_duration_seconds:"Повторный поиск",max_parallel_searches:"Поисков одновременно",count:"Количество",tag:"Тег",listenbrainz_username:"Имя пользователя"};
+function formatError(data,status){
+  const detail=data&&data.detail;
+  if(typeof detail==="string")return detail;
+  if(Array.isArray(detail)){
+    return detail.map(d=>{
+      const loc=(d.loc||[]).filter(x=>x!=="body");
+      let where=loc.map(x=>typeof x==="number"?"строка "+(x+1):(FIELD_NAMES[x]||x)).join(", ");
+      return (where?where+": ":"")+(d.msg||"неверное значение");
+    }).join("\n");
+  }
+  return "HTTP "+status;
+}
+async function api(path,options={}){
+  const headers={...(options.headers||{})};
+  const token=localStorage.getItem(TOKEN_KEY);
+  if(token)headers["X-Access-Token"]=token;
+  if(options.json!==undefined){headers["Content-Type"]="application/json";options.body=JSON.stringify(options.json);}
+  const response=await fetch(path,{...options,headers});
+  let data=null;
+  try{data=await response.json();}catch(_){data=null;}
+  if(response.status===401&&data&&data.code==="access_token_required"){$("tokenCard").hidden=false;}
+  if(!response.ok){const err=new Error(formatError(data,response.status));err.status=response.status;throw err;}
+  return data;
+}
+$("tokenForm").addEventListener("submit",e=>{
+  e.preventDefault();
+  localStorage.setItem(TOKEN_KEY,$("accessToken").value.trim());
+  location.reload();
+});
+
+// ---------- tabs ----------
+const TABS=["download","recs"];
+function activateTab(name,focus=false){
+  const selectedTab=TABS.includes(name)?name:"download";
+  document.querySelectorAll(".tab-button").forEach(button=>{
+    const selected=button.dataset.tab===selectedTab;
+    button.classList.toggle("active",selected);
+    button.setAttribute("aria-selected",String(selected));
+    button.tabIndex=selected?0:-1;
+    if(selected&&focus)button.focus();
+  });
+  document.querySelectorAll(".tab-panel").forEach(panel=>{panel.hidden=panel.id!=="tab-"+selectedTab;});
+  if(location.hash!=="#"+selectedTab)history.replaceState(null,"","#"+selectedTab);
+}
+document.querySelectorAll(".tab-button").forEach(button=>{
+  button.addEventListener("click",()=>activateTab(button.dataset.tab));
+  button.addEventListener("keydown",e=>{
+    const i=TABS.indexOf(button.dataset.tab);
+    if(e.key==="ArrowRight"||e.key==="ArrowLeft"){
+      e.preventDefault();
+      activateTab(TABS[(i+(e.key==="ArrowRight"?1:-1)+TABS.length)%TABS.length],true);
+    }
+  });
+});
+window.addEventListener("hashchange",()=>activateTab(location.hash.slice(1)));
+activateTab(location.hash.slice(1));
+
+// ---------- song list ----------
+function parseLine(line){
+  let parts=line.split(/\s+[—–-]\s+/);
+  if(parts.length<2)parts=line.split(/\s*[—–]\s*/);
+  if(parts.length<2)parts=line.split(/\s+\/\s+/);
+  if(parts.length<2){const m=line.match(/^(.+?)\s*-\s*(.+)$/);if(m)parts=[m[1],m[2]];}
+  if(parts.length<2)return null;
+  const artist=parts.shift().trim(),title=parts.join(" - ").trim();
+  return artist&&title?{artist,title}:null;
+}
+function parseSongs(){
+  const songs=[],bad=[];
+  $("songs").value.split(/\r?\n/).forEach((raw,index)=>{
+    const line=raw.trim();if(!line)return;
+    const song=parseLine(line);
+    if(song)songs.push(song);else bad.push(index+1);
+  });
+  return {songs,bad};
+}
+function updateParseInfo(){
+  const {songs,bad}=parseSongs();
+  $("count").textContent=tracksWord(songs.length);
+  const notes=[];
+  if(bad.length)notes.push("Не распознано "+bad.length+" "+plural(bad.length,"строка","строки","строк")+": "+bad.slice(0,15).join(", ")+(bad.length>15?"…":"")+". Нужен формат «Исполнитель — Название».");
+  if(songs.length>100)notes.push("Больше 100 композиций: отправьте список частями.");
+  $("parseInfo").textContent=notes.join(" ");
+  $("parseInfo").style.color=notes.length?"#f0cf75":"";
+}
+$("songs").addEventListener("input",updateParseInfo);
+$("songs").addEventListener("keydown",e=>{if(e.key==="Enter"&&(e.ctrlKey||e.metaKey)){e.preventDefault();$("submit").click();}});
+$("clearSongs").addEventListener("click",()=>{$("songs").value="";updateParseInfo();$("songs").focus();});
+
+// ---------- settings ----------
+let serverSettings={search_duration_seconds:25,deep_search_duration_seconds:60,retry_not_found:true,max_parallel_searches:5};
+function applySettings(s){
+  $("searchDuration").value=s.search_duration_seconds;
+  $("deepSearchDuration").value=s.deep_search_duration_seconds;
+  $("retryNotFound").checked=!!s.retry_not_found;
+  $("maxParallelSearches").value=s.max_parallel_searches;
+  updateSettingsSummary();
+}
+function currentSettings(){
+  return {
+    search_duration_seconds:Number($("searchDuration").value),
+    deep_search_duration_seconds:Number($("deepSearchDuration").value),
+    retry_not_found:$("retryNotFound").checked,
+    max_parallel_searches:Number($("maxParallelSearches").value),
+  };
+}
+function updateSettingsSummary(){
+  const s=currentSettings();
+  $("settingsSummary").textContent=s.max_parallel_searches+" параллельно · "+s.search_duration_seconds+" с"+(s.retry_not_found?" · с повтором":" · без повтора");
+}
+["searchDuration","deepSearchDuration","retryNotFound","maxParallelSearches"].forEach(id=>{
+  $(id).addEventListener("change",()=>{localStorage.setItem(SETTINGS_KEY,JSON.stringify(currentSettings()));updateSettingsSummary();});
+});
+$("resetSettings").addEventListener("click",()=>{localStorage.removeItem(SETTINGS_KEY);applySettings(serverSettings);});
+function loadSettings(){
+  let saved={};
+  try{saved=JSON.parse(localStorage.getItem(SETTINGS_KEY)||"{}")||{};}catch(_){saved={};}
+  applySettings({...serverSettings,...saved});
+}
+
+// ---------- batch polling ----------
+let activeBatchId=null,pollTimer=null,pollFailures=0,lastData=null,lastRowsHtml="",currentFilter="all";
+function stopPolling(){if(pollTimer){clearTimeout(pollTimer);pollTimer=null;}}
+function startPolling(batchId){
+  stopPolling();activeBatchId=batchId;pollFailures=0;
+  localStorage.setItem(BATCH_KEY,batchId);
+  return poll(batchId);
+}
+async function poll(batchId){
+  if(batchId!==activeBatchId)return;
+  try{
+    const data=await api("/batches/"+encodeURIComponent(batchId));
+    if(batchId!==activeBatchId)return;
+    pollFailures=0;$("error").textContent="";
+    render(data);
+    if(data.finished){activeBatchId=null;document.title=BASE_TITLE;return;}
+    pollTimer=setTimeout(()=>poll(batchId),1500);
+  }catch(err){
+    if(batchId!==activeBatchId)return;
+    if(err.status===404){
+      activeBatchId=null;localStorage.removeItem(BATCH_KEY);
+      $("caption").textContent="Этот список больше не хранится на сервере.";
+      return;
+    }
+    pollFailures++;
+    const delay=Math.min(15,2**Math.min(pollFailures,4));
+    $("error").textContent="Не удалось получить статус ("+err.message+"). Повтор через "+delay+" с.";
+    pollTimer=setTimeout(()=>poll(batchId),delay*1000);
+  }
+}
+function selectionInside(el){
+  const sel=window.getSelection();
+  return sel&&!sel.isCollapsed&&sel.rangeCount&&el.contains(sel.getRangeAt(0).commonAncestorContainer);
+}
+function rowHtml(item){
+  const song=item.song||{};
+  const label=esc((song.artist||"")+" — "+(song.title||""));
+  const status=item.status||"pending";
+  const pct=Math.max(0,Math.min(100,Number(item.percent||0)));
+  let details="";
+  if(item.filename){
+    const leaf=String(item.filename).split(/[\\/]/).pop();
+    details+="<div class='fname' title='"+esc(item.filename)+"'>"+esc(leaf)+"</div>";
+    const meta=[];
+    if(item.audio_format)meta.push(esc(item.audio_format)+(item.bitrate?" "+esc(item.bitrate)+" кбит/с":""));
+    if(item.size)meta.push(fmtBytes(item.size));
+    if(item.peer)meta.push("от "+esc(item.peer));
+    if(item.match_score!==undefined)meta.push("совпадение "+Math.round(item.match_score*100)+"%");
+    if(meta.length)details+="<div class='muted'>"+meta.join(" · ")+"</div>";
+  }
+  if(item.message&&!["downloaded","downloading"].includes(status))details+="<div class='muted'>"+esc(item.message)+"</div>";
+  if(["downloading","downloaded","paused"].includes(status)&&item.size){
+    details+="<div class='muted'>"+fmtBytes(item.bytes_transferred)+" / "+fmtBytes(item.size)+" · "+pct+"%"+(status==="downloading"?" · "+fmtBytes(item.speed||0)+"/s":"")+"</div><div class='bar'><i style='width:"+pct+"%'></i></div>";
+  }
+  if(item.details)details+="<div class='muted'>"+esc(item.details)+"</div>";
+  return "<tr><td data-label='Композиция'>"+label+"</td><td data-label='Состояние'><span class='pill "+esc(status)+"'>"+esc(labels[status]||status)+"</span></td><td data-label='Файл'>"+details+"</td></tr>";
+}
+function renderFilters(results){
+  $("filters").innerHTML=FILTERS.map(f=>{
+    const n=f.id==="all"?results.length:results.filter(x=>f.match(x.status)).length;
+    return "<button type='button' data-filter='"+f.id+"' aria-pressed='"+(f.id===currentFilter)+"'>"+f.label+"<span class='n'>"+n+"</span></button>";
+  }).join("");
+}
+$("filters").addEventListener("click",e=>{
+  const button=e.target.closest("button[data-filter]");if(!button)return;
+  currentFilter=button.dataset.filter;lastRowsHtml="";
+  if(lastData)render(lastData);
+});
 function render(data){
+  lastData=data;
+  const results=data.results||[];
   $("results").hidden=false;
-  $("total").textContent=data.submitted;
-  $("queued").textContent=data.queued??0;
+  const total=data.submitted||0;
+  const searched=data.searched??results.filter(x=>!["pending","searching"].includes(x.status)).length;
+  const downloadable=data.queued??0,downloaded=data.downloaded??0;
+  $("searchMetric").textContent=searched+" / "+total;
+  $("searchBar").style.width=(total?Math.round(searched/total*100):0)+"%";
+  $("downloadMetric").textContent=downloaded+" из "+downloadable;
+  $("downloadBar").style.width=(downloadable?Math.round(downloaded/downloadable*100):0)+"%";
   $("missing").textContent=data.not_found??0;
   $("activeSearches").textContent=(data.active_searches??0)+" / "+(data.settings?.max_parallel_searches??5);
-  $("caption").textContent=(phases[data.phase]||"Обновление статусов")+(data.retry_count?(" · расширенный повтор: "+data.retry_count+" трек(ов)"):"");
-  const done=(data.results||[]).filter(x=>["downloaded","not_found","failed","cancelled","error","slskd_error"].includes(x.status)).length;
-  $("progress").style.width=(data.submitted?Math.round(done/data.submitted*100):0)+"%";
-  $("rows").innerHTML=(data.results||[]).map(item=>{
-    const song=item.song||{};
-    const label=esc((song.artist||"")+" — "+(song.title||""));
-    const status=item.status||"pending";
-    const pct=Math.max(0,Math.min(100,Number(item.percent||0)));
-    let details=item.filename?esc(item.filename):esc(item.message||"");
-    if(item.audio_format) details+=" <span class='pill'>"+esc(item.audio_format)+"</span>";
-    if(item.search_attempt===2) details+="<div class='muted'>Контрольный последовательный поиск</div>";
-    if(item.search_attempt>=3) details+="<div class='muted'>Расширенный поиск</div>";
-    if(["downloading","downloaded","paused"].includes(status)){
-      details+="<div class='muted'>"+fmtBytes(item.bytes_transferred)+" / "+fmtBytes(item.size)+" · "+pct+"% · "+fmtBytes(item.speed||0)+"/s</div><div class='bar'><i style='width:"+pct+"%'></i></div>";
-    }
-    if(item.details) details+="<div class='muted'>"+esc(item.details)+"</div>";
-    if(item.match_score!==undefined) details+="<div class='muted'>Совпадение: "+Math.round(item.match_score*100)+"%</div>";
-    return "<tr><td>"+label+"</td><td><span class='pill "+esc(status)+"'>"+esc(labels[status]||status)+"</span></td><td>"+details+"</td></tr>";
-  }).join("");
+  $("caption").textContent=(phases[data.phase]||"Обновление статусов")+(data.retry_count?" · повторный поиск: "+tracksWord(data.retry_count):"");
+  renderFilters(results);
+  const filter=FILTERS.find(f=>f.id===currentFilter)||FILTERS[0];
+  const visible=results.filter(x=>filter.match(x.status));
+  $("emptyFilter").hidden=visible.length>0||!results.length;
+  const html=visible.map(rowHtml).join("");
+  if(html!==lastRowsHtml&&!selectionInside($("rows"))){$("rows").innerHTML=html;lastRowsHtml=html;}
+  const retryable=results.filter(x=>RETRY_STATUSES.includes(x.status)).length;
+  $("retryMissing").hidden=!(data.search_finished&&retryable);
+  $("retryMissing").textContent="Повторить ненайденные ("+retryable+")";
+  document.title=data.finished?BASE_TITLE:(searched+"/"+total+" · Song Queue");
 
   const canCancel=!data.search_finished&&!data.finished&&!data.cancel_requested;
   $("cancel").disabled=!canCancel;
-  if(data.cancel_requested&&!data.search_finished||data.phase==="cancelling") $("cancel").textContent="Прерываем…";
-  else if(data.cancel_requested&&data.search_finished) $("cancel").textContent="Прервано";
-  else if(data.search_finished) $("cancel").textContent="Поиск завершён";
+  if(data.cancel_requested&&!data.search_finished||data.phase==="cancelling")$("cancel").textContent="Прерываем…";
+  else if(data.cancel_requested&&data.search_finished)$("cancel").textContent="Прервано";
+  else if(data.search_finished)$("cancel").textContent="Поиск завершён";
   else $("cancel").textContent="Прервать";
 }
-async function poll(batchId){
-  try{
-    const response=await fetch("/batches/"+encodeURIComponent(batchId));
-    if(batchId!==activeBatchId)return;
-    if(!response.ok) throw new Error("HTTP "+response.status);
-    const data=await response.json();
-    if(batchId!==activeBatchId)return;
-    render(data);
-    if(data.finished){
-      clearInterval(timer);timer=null;
-      if(activeBatchId===batchId)activeBatchId=null;
-      $("cancel").disabled=true;
-    }
-  }catch(err){
-    if(batchId!==activeBatchId)return;
-    $("error").textContent="Не удалось получить статус: "+err.message;
-    clearInterval(timer);timer=null;
-  }
-}
-$("songs").addEventListener("input",()=>{$("count").textContent=parseSongs().length+" композиций";});
+$("retryMissing").addEventListener("click",()=>{
+  const items=(lastData?.results||[]).filter(x=>RETRY_STATUSES.includes(x.status));
+  $("songs").value=items.map(x=>x.song.artist+" — "+x.song.title).join("\n");
+  updateParseInfo();
+  $("songs").focus();
+  $("songs").scrollIntoView({behavior:"smooth",block:"center"});
+  $("submitHint").textContent="В список перенесено: "+tracksWord(items.length)+". Поправьте названия и запустите снова.";
+});
 $("submit").addEventListener("click",async()=>{
-  const songs=parseSongs();
+  const {songs,bad}=parseSongs();
+  const s=currentSettings();
   $("error").textContent="";
-  const searchDuration=Number($("searchDuration").value);
-  const deepSearchDuration=Number($("deepSearchDuration").value);
-  const maxParallelSearches=Number($("maxParallelSearches").value);
   if(!songs.length){$("error").textContent="Введите композиции в формате «Исполнитель — Название», по одной на строку.";return;}
-  if(!Number.isInteger(searchDuration)||searchDuration<5||searchDuration>180){$("error").textContent="Длительность первого поиска должна быть от 5 до 180 секунд.";return;}
-  if(!Number.isInteger(deepSearchDuration)||deepSearchDuration<10||deepSearchDuration>300){$("error").textContent="Длительность повторного поиска должна быть от 10 до 300 секунд.";return;}
-  if(!Number.isInteger(maxParallelSearches)||maxParallelSearches<1||maxParallelSearches>20){$("error").textContent="Число параллельных поисков должно быть от 1 до 20.";return;}
+  if(songs.length>100){$("error").textContent="Не больше 100 композиций за раз, сейчас "+songs.length+".";return;}
+  if(!Number.isInteger(s.search_duration_seconds)||s.search_duration_seconds<5||s.search_duration_seconds>180){$("error").textContent="Первый поиск: от 5 до 180 секунд.";return;}
+  if(!Number.isInteger(s.deep_search_duration_seconds)||s.deep_search_duration_seconds<10||s.deep_search_duration_seconds>300){$("error").textContent="Повторный поиск: от 10 до 300 секунд.";return;}
+  if(!Number.isInteger(s.max_parallel_searches)||s.max_parallel_searches<1||s.max_parallel_searches>20){$("error").textContent="Поисков одновременно: от 1 до 20.";return;}
+  if(bad.length&&!confirm("Не распознано "+bad.length+" "+plural(bad.length,"строка","строки","строк")+", они будут пропущены. Продолжить?"))return;
 
   const previousBatchId=activeBatchId;
-  if(timer){clearInterval(timer);timer=null;}
-  activeBatchId=null;
-  $("submit").disabled=true;
-  $("cancel").disabled=true;
-  $("submitHint").textContent="Останавливаем предыдущий поиск (если он ещё идёт) и запускаем новый список…";
+  stopPolling();activeBatchId=null;
+  $("submit").disabled=true;$("cancel").disabled=true;
+  $("submitHint").textContent="Останавливаем предыдущий поиск, если он идёт, и запускаем новый список…";
   try{
-    const response=await fetch("/songs",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({
-      songs,
-      search_duration_seconds:searchDuration,
-      retry_not_found:$("retryNotFound").checked,
-      deep_search_duration_seconds:deepSearchDuration,
-      max_parallel_searches:maxParallelSearches
-    })});
-    const data=await response.json();
-    if(!response.ok) throw new Error(data.detail||("HTTP "+response.status));
-    activeBatchId=data.batch_id;
-    await poll(data.batch_id);
-    if(activeBatchId) timer=setInterval(()=>poll(data.batch_id),1500);
+    const data=await api("/songs",{method:"POST",json:{songs,...s}});
+    currentFilter="all";lastRowsHtml="";
+    await startPolling(data.batch_id);
   }catch(err){
     $("error").textContent=err.message;
-    if(previousBatchId){
-      activeBatchId=previousBatchId;
-      await poll(previousBatchId);
-      if(activeBatchId)timer=setInterval(()=>poll(previousBatchId),1500);
-    }else{
-      $("cancel").disabled=true;
-    }
+    if(previousBatchId)await startPolling(previousBatchId);
   }finally{
     $("submit").disabled=false;
-    $("submitHint").textContent="Повторный запуск остановит текущий поиск и запустит новый список. Уже начатые загрузки продолжатся.";
+    $("submitHint").textContent="Новый запуск остановит текущий поиск. Начатые загрузки продолжатся.";
   }
 });
 $("cancel").addEventListener("click",async()=>{
-  const batchId=activeBatchId;
-  if(!batchId)return;
-  $("cancel").disabled=true;
-  $("cancel").textContent="Прерываем…";
-  $("error").textContent="";
+  const batchId=activeBatchId;if(!batchId)return;
+  $("cancel").disabled=true;$("cancel").textContent="Прерываем…";$("error").textContent="";
   try{
-    const response=await fetch("/batches/"+encodeURIComponent(batchId)+"/cancel",{method:"POST"});
-    const result=await response.json();
-    if(!response.ok) throw new Error(result.detail||("HTTP "+response.status));
-    if(!result.cancel_requested) $("caption").textContent=result.message||"Поиск уже завершён";
-    await poll(batchId);
+    const result=await api("/batches/"+encodeURIComponent(batchId)+"/cancel",{method:"POST"});
+    if(!result.cancel_requested)$("caption").textContent=result.message||"Поиск уже завершён";
   }catch(err){
     $("error").textContent="Не удалось прервать поиск: "+err.message;
-    $("cancel").disabled=false;
-    $("cancel").textContent="Прервать";
+    $("cancel").disabled=false;$("cancel").textContent="Прервать";
   }
 });
-
-let lastfmPendingToken=null;
-let lastfmItems=[];
-function updateLastfmFields(){
-  const mode=$("lastfmMode").value;
-  document.querySelectorAll(".mode-field").forEach(el=>{
-    el.hidden=!el.dataset.modes.split(",").includes(mode);
-  });
-  $("lastfmPeriodField").hidden=mode!=="history_mix"||$("lastfmHistoryBasis").value!=="top";
+async function restoreBatch(){
+  let batchId=localStorage.getItem(BATCH_KEY);
+  try{
+    const current=await api("/batches/current");
+    if(current.batch_id)batchId=current.batch_id;
+  }catch(_){}
+  if(batchId)startPolling(batchId);
 }
-$("lastfmMode").addEventListener("change",updateLastfmFields);
-$("lastfmHistoryBasis").addEventListener("change",updateLastfmFields);
-updateLastfmFields();
 
-async function refreshLastfmAuthStatus(){
-  try{
-    const response=await fetch("/lastfm/auth/status");
-    const status=await response.json();
-    if(!response.ok)throw new Error(status.detail||("HTTP "+response.status));
-    if(status.connected){
-      $("lastfmAuthStatus").textContent="Подключён аккаунт: "+(status.username||"Last.fm");
-      $("lastfmAuthFields").hidden=true;
-      $("lastfmStartAuth").hidden=true;
-      $("lastfmDisconnect").hidden=false;
-      $("lastfmAuthorizeLink").hidden=true;
-      $("lastfmCompleteAuth").hidden=true;
-      $("lastfmStatus").textContent="Аккаунт подключён. Выбери сценарий рекомендаций.";
-      $("getLastfm").disabled=false;
-    }else{
-      $("lastfmAuthStatus").textContent="Аккаунт не подключён.";
-      $("lastfmAuthFields").hidden=false;
-      $("lastfmStartAuth").hidden=false;
-      $("lastfmDisconnect").hidden=true;
-      $("lastfmStatus").textContent="Сначала подключи аккаунт Last.fm.";
-      $("getLastfm").disabled=true;
-    }
-  }catch(err){
-    $("lastfmAuthStatus").textContent="Не удалось проверить подключение: "+err.message;
-    $("getLastfm").disabled=true;
-  }
+// ---------- recommendations ----------
+let recItems=[],account={connected:false};
+function updateRecFields(){
+  const mode=$("recMode").value;
+  document.querySelectorAll(".mode-field").forEach(el=>{el.hidden=!el.dataset.modes.split(",").includes(mode);});
+  $("recPeriodField").hidden=mode!=="history_mix"||$("recBasis").value!=="top";
+  const needsAccount=mode==="history_mix"&&!account.connected;
+  $("getRecs").disabled=needsAccount;
+  if(needsAccount)$("recStatus").textContent="Для этого режима сохраните имя в ListenBrainz выше.";
+  else if($("recStatus").dataset.busy!=="1")$("recStatus").textContent="";
 }
-$("lastfmStartAuth").addEventListener("click",async()=>{
-  $("lastfmAuthError").textContent="";
-  const apiKey=$("lastfmApiKey").value.trim();
-  const apiSecret=$("lastfmApiSecret").value.trim();
-  if(!apiKey||!apiSecret){
-    $("lastfmAuthError").textContent="Нужны API key и Shared Secret.";
-    return;
+$("recMode").addEventListener("change",updateRecFields);
+$("recBasis").addEventListener("change",updateRecFields);
+function showAccount(){
+  $("accountConnected").hidden=!account.connected;
+  $("accountForm").hidden=account.connected;
+  $("accountCancel").hidden=!account.connected;
+  if(account.connected){
+    $("accountName").textContent=account.listenbrainz_username;
+    $("accountToken").textContent=account.has_token?"· с токеном":"";
   }
-  $("lastfmStartAuth").disabled=true;
+  updateRecFields();
+}
+async function refreshAccount(){
+  try{account=await api("/recommendations/account");}catch(err){$("accountError").textContent=err.message;}
+  showAccount();
+}
+$("accountForm").addEventListener("submit",async e=>{
+  e.preventDefault();$("accountError").textContent="";
   try{
-    const response=await fetch("/lastfm/auth/token",{
-      method:"POST",headers:{"Content-Type":"application/json"},
-      body:JSON.stringify({api_key:apiKey,api_secret:apiSecret})
-    });
-    const data=await response.json();
-    if(!response.ok)throw new Error(data.detail||("HTTP "+response.status));
-    lastfmPendingToken=data.token;
-    $("lastfmAuthorizeLink").href=data.authorize_url;
-    $("lastfmAuthorizeLink").hidden=false;
-    $("lastfmCompleteAuth").hidden=false;
-    $("lastfmAuthStatus").textContent="Открой Last.fm, подтверди доступ, затем вернись сюда и нажми кнопку 2.";
-  }catch(err){
-    $("lastfmAuthError").textContent=err.message;
-  }finally{$("lastfmStartAuth").disabled=false;}
+    account=await api("/recommendations/account",{method:"PUT",json:{listenbrainz_username:$("lbUsername").value.trim(),listenbrainz_token:$("lbToken").value.trim()||null}});
+    $("lbToken").value="";showAccount();
+  }catch(err){$("accountError").textContent=err.message;}
 });
-$("lastfmCompleteAuth").addEventListener("click",async()=>{
-  $("lastfmAuthError").textContent="";
-  const apiKey=$("lastfmApiKey").value.trim();
-  const apiSecret=$("lastfmApiSecret").value.trim();
-  if(!lastfmPendingToken||!apiKey||!apiSecret){
-    $("lastfmAuthError").textContent="Сначала запроси токен и подтверди доступ на сайте Last.fm.";
-    return;
-  }
-  $("lastfmCompleteAuth").disabled=true;
-  try{
-    const response=await fetch("/lastfm/auth/session",{
-      method:"POST",headers:{"Content-Type":"application/json"},
-      body:JSON.stringify({api_key:apiKey,api_secret:apiSecret,token:lastfmPendingToken})
-    });
-    const data=await response.json();
-    if(!response.ok)throw new Error(data.detail||("HTTP "+response.status));
-    lastfmPendingToken=null;
-    $("lastfmApiKey").value="";
-    $("lastfmApiSecret").value="";
-    await refreshLastfmAuthStatus();
-    $("lastfmAuthStatus").textContent="Подключён аккаунт: "+data.username+". Данные авторизации сохранены на сервере.";
-  }catch(err){
-    $("lastfmAuthError").textContent=err.message;
-  }finally{$("lastfmCompleteAuth").disabled=false;}
+$("accountEdit").addEventListener("click",()=>{
+  $("lbUsername").value=account.listenbrainz_username||"";
+  $("accountConnected").hidden=true;$("accountForm").hidden=false;$("lbUsername").focus();
 });
-$("lastfmDisconnect").addEventListener("click",async()=>{
-  if(!confirm("Отключить сохранённый аккаунт Last.fm?"))return;
-  try{
-    const response=await fetch("/lastfm/auth/session",{method:"DELETE"});
-    const data=await response.json();
-    if(!response.ok)throw new Error(data.detail||("HTTP "+response.status));
-    $("lastfmAuthError").textContent="";
-    await refreshLastfmAuthStatus();
-  }catch(err){$("lastfmAuthError").textContent=err.message;}
+$("accountCancel").addEventListener("click",showAccount);
+$("accountDisconnect").addEventListener("click",async()=>{
+  if(!confirm("Забыть сохранённое имя ListenBrainz?"))return;
+  try{await api("/recommendations/account",{method:"DELETE"});await refreshAccount();}catch(err){$("accountError").textContent=err.message;}
 });
-function lastfmMeta(item){
+function recMeta(item){
   const bits=[];
+  if(item.support>1)bits.push("<span class='support'>★ "+item.support+" "+plural(item.support,"источник","источника","источников")+"</span>");
   if(item.recommendation_reason)bits.push(esc(item.recommendation_reason));
-  if(item.support!==undefined)bits.push("Совпало источников: "+esc(item.support));
-  if(item.recommendation_score!==undefined)bits.push("Оценка: "+esc(item.recommendation_score));
   if(item.album)bits.push("Альбом: "+esc(item.album));
   return bits.join(" · ");
 }
-function renderLastfmResults(data){
-  lastfmItems=data.items||[];
-  $("lastfmResults").hidden=false;
-  $("lastfmResultTitle").textContent=data.label||"Рекомендации Last.fm";
-  $("lastfmResultCount").textContent=lastfmItems.length+" треков";
-  $("lastfmRows").innerHTML=lastfmItems.map((item,index)=>{
-    const name=(item.artist||"")+" — "+(item.title||"");
-    return "<tr><td><input class='track-check' type='checkbox' data-index='"+index+"' checked aria-label='Выбрать трек'></td><td>"+(index+1)+"</td><td>"+esc(name)+"</td><td><div class='lf-meta'>"+lastfmMeta(item)+"</div></td></tr>";
-  }).join("");
-  $("addLastfmTracks").hidden=!lastfmItems.length;
+function updateRecButton(){
+  const n=$("recRows").querySelectorAll("input.track-check:checked").length;
+  $("recToList").textContent="Перенести в список ("+n+")";
+  $("recToList").disabled=!n;
 }
-$("getLastfm").addEventListener("click",async()=>{
-  $("lastfmError").textContent="";
-  const mode=$("lastfmMode").value;
-  const count=Number($("lastfmCount").value);
-  if(!Number.isInteger(count)||count<5||count>100){
-    $("lastfmError").textContent="Количество треков должно быть от 5 до 100.";
-    return;
-  }
+function renderRecs(data){
+  recItems=data.items||[];
+  $("recResults").hidden=false;
+  $("recResultTitle").textContent=data.label||"Рекомендации";
+  $("recResultCount").textContent=recItems.length+" "+plural(recItems.length,"трек","трека","треков");
+  $("recRows").innerHTML=recItems.map((item,index)=>{
+    const name=esc((item.artist||"")+" — "+(item.title||""));
+    const link=item.url?"<a href='"+esc(item.url)+"' target='_blank' rel='noopener'>"+name+"</a>":name;
+    return "<tr><td><input class='track-check' type='checkbox' data-index='"+index+"' checked aria-label='Выбрать: "+name+"'></td><td data-label='#'>"+(index+1)+"</td><td data-label='Трек'>"+link+"</td><td data-label='Почему'><div class='lf-meta'>"+recMeta(item)+"</div></td></tr>";
+  }).join("");
+  updateRecButton();
+}
+$("recRows").addEventListener("change",updateRecButton);
+$("recSelectAll").addEventListener("click",()=>{$("recRows").querySelectorAll("input.track-check").forEach(x=>x.checked=true);updateRecButton();});
+$("recSelectNone").addEventListener("click",()=>{$("recRows").querySelectorAll("input.track-check").forEach(x=>x.checked=false);updateRecButton();});
+$("recForm").addEventListener("submit",async e=>{
+  e.preventDefault();
+  $("recError").textContent="";$("recWarnings").textContent="";
+  const mode=$("recMode").value,count=Number($("recCount").value);
+  if(!Number.isInteger(count)||count<5||count>100){$("recError").textContent="Количество треков: от 5 до 100.";return;}
   const payload={mode,count};
-  if(mode==="history_mix"){
-    payload.history_basis=$("lastfmHistoryBasis").value;
-    if(payload.history_basis==="top")payload.period=$("lastfmPeriod").value;
-  }
-  if(mode==="artist_discovery"){
-    payload.artist=$("lastfmArtist").value.trim();
-    if(!payload.artist){$("lastfmError").textContent="Укажи исполнителя.";return;}
-  }
-  if(mode==="tag_discovery"){
-    payload.tag=$("lastfmTag").value.trim();
-    if(!payload.tag){$("lastfmError").textContent="Укажи жанр или тег.";return;}
-  }
-  $("getLastfm").disabled=true;
-  $("lastfmStatus").textContent="Собираем рекомендации на основе музыкальных данных Last.fm…";
+  if(mode==="history_mix"){payload.history_basis=$("recBasis").value;payload.period=$("recPeriod").value;}
+  if(mode==="artist_discovery"){payload.artist=$("recArtist").value.trim();if(!payload.artist){$("recError").textContent="Укажите исполнителя.";$("recArtist").focus();return;}}
+  if(mode==="tag_discovery"){payload.tag=$("recTag").value.trim();if(!payload.tag){$("recError").textContent="Укажите жанр или тег.";$("recTag").focus();return;}}
+  $("getRecs").disabled=true;
+  const started=Date.now();
+  $("recStatus").dataset.busy="1";
+  const tick=()=>{$("recStatus").innerHTML="<span class='spinner' aria-hidden='true'></span>Подбираем… "+Math.round((Date.now()-started)/1000)+" с";};
+  tick();const ticker=setInterval(tick,1000);
   try{
-    const response=await fetch("/lastfm/recommendations",{
-      method:"POST",headers:{"Content-Type":"application/json"},
-      body:JSON.stringify(payload)
-    });
-    const data=await response.json();
-    if(!response.ok)throw new Error(data.detail||("HTTP "+response.status));
-    renderLastfmResults(data);
-    $("lastfmStatus").textContent=data.count?"Рекомендации готовы.":"Last.fm не вернул подходящих рекомендаций для этого сценария.";
+    const data=await api("/recommendations",{method:"POST",json:payload});
+    renderRecs(data);
+    $("recStatus").textContent=data.count?"Готово.":"Подходящих треков не нашлось.";
+    if(data.warnings&&data.warnings.length)$("recWarnings").textContent="Не всё удалось получить:\n"+data.warnings.join("\n");
   }catch(err){
-    $("lastfmError").textContent=err.message;
-    $("lastfmStatus").textContent="";
+    $("recError").textContent=err.message;$("recStatus").textContent="";
   }finally{
-    await refreshLastfmAuthStatus();
+    clearInterval(ticker);delete $("recStatus").dataset.busy;$("getRecs").disabled=false;updateRecFields();
   }
 });
-$("addLastfmTracks").addEventListener("click",()=>{
-  const checked=Array.from($("lastfmRows").querySelectorAll("input.track-check:checked"));
-  const selected=checked.map(el=>lastfmItems[Number(el.dataset.index)]).filter(x=>x&&x.artist&&x.title);
-  if(!selected.length){$("lastfmStatus").textContent="Сначала выбери хотя бы один трек.";return;}
-  const existingText=$("songs").value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
-  const normalizeLine=value=>value.toLowerCase().replace(/[^\p{L}\p{N}]+/gu," ").trim().replace(/\s+/g," ");
-  const seen=new Set(parseSongs().map(x=>normalizeLine(x.artist+" "+x.title)));
+$("recToList").addEventListener("click",()=>{
+  const selected=Array.from($("recRows").querySelectorAll("input.track-check:checked")).map(el=>recItems[Number(el.dataset.index)]).filter(x=>x&&x.artist&&x.title);
+  if(!selected.length)return;
+  const lines=$("songs").value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
+  const key=v=>v.toLowerCase().replace(/[^\p{L}\p{N}]+/gu," ").trim();
+  const seen=new Set(parseSongs().songs.map(x=>key(x.artist+" "+x.title)));
   let added=0;
   for(const item of selected){
-    const line=item.artist+" — "+item.title;
-    const key=normalizeLine(item.artist+" "+item.title);
-    if(seen.has(key))continue;
-    existingText.push(line);seen.add(key);added++;
+    const k=key(item.artist+" "+item.title);
+    if(seen.has(k))continue;
+    lines.push(item.artist+" — "+item.title);seen.add(k);added++;
   }
-  $("songs").value=existingText.join("\n");
-  $("songs").dispatchEvent(new Event("input",{bubbles:true}));
+  $("songs").value=lines.join("\n");
+  updateParseInfo();
   activateTab("download");
   $("error").textContent="";
-  $("lastfmStatus").textContent=added+" новых трек(ов) добавлено в список загрузки.";
+  $("submitHint").textContent="Добавлено в список: "+tracksWord(added)+". Нажмите «Найти и скачать», чтобы начать.";
   $("songs").focus();
 });
-refreshLastfmAuthStatus();
-fetch("/settings").then(r=>r.json()).then(settings=>{
-  $("searchDuration").value=settings.search_duration_seconds??25;
-  $("deepSearchDuration").value=settings.deep_search_duration_seconds??60;
-  $("retryNotFound").checked=settings.retry_not_found??true;
-  $("maxParallelSearches").value=settings.max_parallel_searches??5;
-}).catch(()=>{});
-fetch("/health").then(r=>r.json()).then(()=>{$("health").textContent="Сервис доступен";}).catch(()=>$("health").textContent="Нет связи с API");
+
+// ---------- service status ----------
+async function refreshSlskd(){
+  try{
+    const s=await api("/slskd/status");
+    const cls=s.state==="ok"?"ok":(s.state==="soulseek_offline"?"warn":"bad");
+    $("slskdStatus").innerHTML="<span class='dot "+cls+"'></span>"+esc(s.message);
+  }catch(err){$("slskdStatus").innerHTML="<span class='dot bad'></span>slskd: "+esc(err.message);}
+}
+async function init(){
+  updateParseInfo();
+  try{
+    const health=await api("/health");
+    $("health").textContent="Сервис доступен";
+    if(health.version)$("version").textContent="v"+health.version;
+  }catch(_){$("health").textContent="Нет связи с API";}
+  try{serverSettings={...serverSettings,...await api("/settings")};}catch(_){}
+  loadSettings();
+  refreshAccount();
+  refreshSlskd();setInterval(refreshSlskd,30000);
+  restoreBatch();
+}
+init();
 </script>
 </body></html>
